@@ -1,0 +1,43 @@
+# AgentGuard policy for the demo. Everything not listed here is denied.
+agent: research-assistant
+default: deny
+
+# What to do when a call needs a human: tty (ask on the terminal), deny, or allow.
+approval: tty
+
+tools:
+  read_file:
+    allow: true
+    args:
+      path:
+        prefix: ["workspace"]                         # only files under ./workspace
+        deny_pattern: '(^|/)\.env$|id_rsa|\.ssh/'
+  fetch_webpage:
+    allow: true
+    args:
+      url:
+        allowed_domains: [docs.python.org, example.com]
+  send_email:
+    allow: true
+    require_approval: true                            # a human must say yes
+    args:
+      to:
+        pattern: '[^@\s]+@mycompany\.com'             # internal recipients only
+    max_calls_per_minute: 5
+  run_shell:
+    allow: false
+  add_numbers:
+    allow: true                                       # allowed, but its description is poisoned -> quarantined
+
+rate_limits:
+  per_minute: 60
+
+results:
+  injection: block            # block | annotate | allow
+  redact_secrets: true
+  llm_judge: "off"            # off | uncertain | always  (needs: pip install "agentguard[llm]")
+
+state:
+  audit_log: .agentguard/audit.jsonl
+  pins: .agentguard/pins.json
+  kill_switch: .agentguard/KILL
